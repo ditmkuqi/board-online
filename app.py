@@ -35,10 +35,11 @@ TURNO_A = [
     {"nome": "Cisse, Cheikh Niang", "ruolo": "AA"},
     {"nome": "Hounkpatin, Didier", "ruolo": "AA"},
     {"nome": "Bicoku, Bledi", "ruolo": "AA"},
-    {"nome": "Sorace, Emiliano", "ruolo": "AA"},
     {"nome": "Nemli, Youssef", "ruolo": "AA"},
     {"nome": "Ferrari, Maria", "ruolo": "AA"},
     {"nome": "Diatta, Eduard", "ruolo": "AA"},
+    {"nome": "Toska, Kliton", "ruolo": "AA"},
+    {"nome": "Galano, Daniele", "ruolo": "AA"},
 ]
 
 TURNO_B = [
@@ -73,10 +74,11 @@ EMAIL_MAPPING = {
     "Hounkpatin, Didier": "hounkpatindidier94@gmail.com",
     "Zambianchi, Nicolo": "zambianchi.nicolo2@gmail.com",
     "Bicoku, Bledi": "bicokubledi@yahoo.com",
-    "Sorace, Emiliano": "emilianosorace76@gmail.com",
     "Nemli, Youssef": "you_ho@hotmail.it",
     "Ferrari, Maria": "mariaclaudio72@gmail.com",
     "Diatta, Eduard": "assaled@yahoo.fr",
+    "Toska, Kliton": "kliton2009@live.it",
+    "Galano, Daniele": "",  # TODO: email da aggiungere
     "Battach, Elmostafa": "b.mediatore@gmail.com",
     "Bisagni, Andrea": "andreabisagni72@gmail.com",
     "Cavallini, Luca": "luelemma@gmail.com",
@@ -106,10 +108,11 @@ ITAR_MAPPING = {
     "Cisse, Cheikh Niang": "ITAR02",
     "Hounkpatin, Didier": "ITAR03",
     "Bicoku, Bledi": "ITAT11",
-    "Sorace, Emiliano": "ITAT12",
     "Nemli, Youssef": "ITAT12",
     "Ferrari, Maria": "ITAT13",
     "Diatta, Eduard": "ITAT13",
+    "Toska, Kliton": "ITAR03",
+    "Galano, Daniele": "ITAT12",
     "Battach, Elmostafa": "ITAR07",
     "Bisagni, Andrea": "ITAR08",
     "Cavallini, Luca": "ITAR09",
@@ -377,7 +380,6 @@ def auto_assign_shift(board_key_prefix, wk, turno_list, staffing, rules=None):
 # Regole specifiche
 RULES_A = {
     "Fiorentini": {"type": "alternate", "roles": ["YARD IB", "YARD OB"]},
-    "Sorace": {"type": "alternate", "roles": ["YARD OB", "YARD IB"]},
     "Ferrari": {"type": "rotation", "min_yard": 0, "yard_roles": [], "other_roles": ["GH IB", "GH OB"], "max_days": 2},
 }
 
@@ -614,9 +616,8 @@ with tab_auto:
     
     **SHIFT A** (Staffing: 1 GH IB, 1 GH OB, 1 YARD IB, 1 YARD OB)
     - **Fiorentini**: alternata YARD IB e YARD OB
-    - **Sorace**: alternata YARD OB e YARD IB (opposto a Fiorentini)
     - **Ferrari**: solo GH (IB o OB), max 2 giorni/settimana
-    - Restanti: rotazione su GH IB, GH OB, SUPPORTO o YARD (in assenza di Fiorentini/Sorace)
+    - Restanti: rotazione su GH IB, GH OB, SUPPORTO o YARD (in assenza di Fiorentini)
     
     **SHIFT B** (Staffing: 1 GH IB, 1 GH OB, 2 YARD IB, 1 YARD OB)
     - **Gerli**: SOLO YARD IB
