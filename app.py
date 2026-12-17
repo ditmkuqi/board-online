@@ -762,18 +762,21 @@ with tab_invio:
                     ).format(nome=first_name, mansione=val, giorno=giorno_label)
                     recipients.append((email, body_text))
 
+            server = None
             try:
-                server = smtplib.SMTP_SSL(
-                    "smtp.gmail.com",
-                    465,
-                    context=ssl.create_default_context(),
-                    timeout=30,
-                )
-            except (OSError, smtplib.SMTPException):
-                server = smtplib.SMTP("smtp.gmail.com", 587, timeout=30)
-                server.starttls(context=ssl.create_default_context())
+                try:
+                    server = smtplib.SMTP_SSL(
+                        timeout=30,
+                        context=ssl.create_default_context(),
+                    )
+                    server.connect("smtp.gmail.com", 465)
+                except (OSError, smtplib.SMTPException):
+                    if server is not None:
+                        server.close()
+                    server = smtplib.SMTP(timeout=30)
+                    server.connect("smtp.gmail.com", 587)
+                    server.starttls(context=ssl.create_default_context())
 
-            try:
                 server.login(sender, password)
                 for email, body_text in recipients:
                     msg = MIMEText(body_text)
@@ -783,7 +786,8 @@ with tab_invio:
                     server.sendmail(sender, email, msg.as_string())
                     sent += 1
             finally:
-                server.quit()
+                if server is not None:
+                    server.close()
         except Exception as error:
             errors.append(str(error))
         
