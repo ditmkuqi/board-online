@@ -723,7 +723,7 @@ with tab_invio:
     st.divider()
     
     def send_emails_smtp(turno_key, turno_list, lead_list, turno_label):
-        """Invia email individuali tramite SMTP Gmail."""
+        """Invia email individuali tramite SMTP Microsoft 365."""
         try:
             sender = st.secrets["email"]["sender"]
             password = st.secrets["email"]["password"]
@@ -763,7 +763,7 @@ with tab_invio:
 
             server = None
             try:
-                server = smtplib.SMTP("smtp.gmail.com", 587)
+                server = smtplib.SMTP("smtp.office365.com", 587)
                 server.starttls()
                 server.login(sender, password)
                 for email, body_text in recipients:
