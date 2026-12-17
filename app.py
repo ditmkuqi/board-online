@@ -724,8 +724,11 @@ with tab_invio:
     
     def send_emails_smtp(turno_key, turno_list, lead_list, turno_label):
         """Invia email individuali via SMTP Gmail."""
-        sender = st.secrets["email"]["sender"]
-        password = st.secrets["email"]["password"]
+        try:
+            sender = st.secrets["email"]["sender"]
+            password = st.secrets["email"]["password"]
+        except Exception:
+            return 0, ["Email non configurate: in Streamlit Cloud aggiungi i secret email.sender e email.password"]
         
         giorno_label = f"{GIORNI[giorno_sel]} {week_dates[giorno_sel].strftime('%d/%m/%Y')}"
         sent = 0
