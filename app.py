@@ -745,7 +745,7 @@ with tab_invio:
                     mansione = val if val else "IN TURNO"
                     body_text = st.session_state.get(
                         "email_template",
-                        "Ciao,\n\nMansione: {mansione}\n\nBuon turno!",
+                        "Ciao {nome},\n\nLa tua assegnazione per {giorno}:\n\n  Mansione: {mansione}\n\nBuon turno!\nBoard TOM - MXP5",
                     ).format(nome=nome, mansione=mansione, giorno=giorno_label)
                     recipients.append((email, body_text))
 
@@ -758,7 +758,7 @@ with tab_invio:
                     first_name = nome.split(",")[1].strip() if "," in nome else nome
                     body_text = st.session_state.get(
                         "email_template",
-                        "Ciao {nome},\n\nMansione: {mansione}\n\nBuon turno!",
+                        "Ciao {nome},\n\nLa tua assegnazione per {giorno}:\n\n  Mansione: {mansione}\n\nBuon turno!\nBoard TOM - MXP5",
                     ).format(nome=first_name, mansione=val, giorno=giorno_label)
                     recipients.append((email, body_text))
 
@@ -818,9 +818,10 @@ with tab_invio:
     st.markdown("### ✏️ Personalizza testo email")
     st.caption("Modifica il template dell'email. Usa {nome} per il nome, {mansione} per la mansione, {giorno} per il giorno.")
     
-    default_template = "Ciao {nome},\n\nLa tua assegnazione per {giorno}:\n\n  Mansione: {mansione}\n\nBuon turno!\nBoard Gatehouse - MXP5"
+    previous_default_template = "Ciao {nome},\n\nLa tua assegnazione per {giorno}:\n\n  Mansione: {mansione}\n\nBuon turno!\nBoard Gatehouse - MXP5"
+    default_template = "Ciao {nome},\n\nLa tua assegnazione per {giorno}:\n\n  Mansione: {mansione}\n\nBuon turno!\nBoard TOM - MXP5"
     
-    if "email_template" not in st.session_state:
+    if "email_template" not in st.session_state or st.session_state.email_template == previous_default_template:
         st.session_state.email_template = default_template
     
     st.session_state.email_template = st.text_area(
