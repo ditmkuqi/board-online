@@ -11,7 +11,6 @@ import pandas as pd
 import json
 from datetime import date, timedelta
 import smtplib
-import ssl
 from email.mime.text import MIMEText
 from pathlib import Path
 import random
@@ -764,19 +763,8 @@ with tab_invio:
 
             server = None
             try:
-                try:
-                    server = smtplib.SMTP_SSL(
-                        timeout=30,
-                        context=ssl.create_default_context(),
-                    )
-                    server.connect("smtp.gmail.com", 465)
-                except (OSError, smtplib.SMTPException):
-                    if server is not None:
-                        server.close()
-                    server = smtplib.SMTP(timeout=30)
-                    server.connect("smtp.gmail.com", 587)
-                    server.starttls(context=ssl.create_default_context())
-
+                server = smtplib.SMTP("smtp.gmail.com", 587)
+                server.starttls()
                 server.login(sender, password)
                 for email, body_text in recipients:
                     msg = MIMEText(body_text)
