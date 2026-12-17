@@ -10,8 +10,9 @@ import streamlit as st
 import pandas as pd
 import json
 from datetime import date, timedelta
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+import smtplib
+import ssl
+from email.mime.text import MIMEText
 from pathlib import Path
 import random
 
@@ -722,44 +723,17 @@ with tab_invio:
     
     st.divider()
     
-    def send_emails_brevo(turno_key, turno_list, lead_list, turno_label):
-        """Invia email individuali tramite l'API HTTPS di Brevo."""
+    def send_emails_smtp(turno_key, turno_list, lead_list, turno_label):
+        """Invia email individuali tramite SMTP Gmail."""
         try:
             sender = st.secrets["email"]["sender"]
-            api_key = st.secrets["brevo"]["api_key"]
+            password = st.secrets["email"]["password"]
         except KeyError:
-            return 0, ["Email non configurate: aggiungi email.sender e brevo.api_key nei Secrets di Streamlit"]
+            return 0, ["Email non configurate: aggiungi email.sender e email.password nei Secrets di Streamlit"]
         
         giorno_label = f"{GIORNI[giorno_sel]} {week_dates[giorno_sel].strftime('%d/%m/%Y')}"
         sent = 0
         errors = []
-
-        def send_one_email(recipient, body_text):
-            payload = {
-                "sender": {"name": "Board Gatehouse", "email": sender},
-                "to": [{"email": recipient}],
-                "subject": f"Board Gatehouse - {giorno_label}",
-                "textContent": body_text,
-            }
-            request = Request(
-                "https://api.brevo.com/v3/smtp/email",
-                data=json.dumps(payload).encode("utf-8"),
-                headers={
-                    "accept": "application/json",
-                    "api-key": api_key,
-                    "content-type": "application/json",
-                },
-                method="POST",
-            )
-            try:
-                with urlopen(request, timeout=30) as response:
-                    response.read()
-            except HTTPError as error:
-                details = error.read().decode("utf-8", errors="replace")
-                raise RuntimeError(f"Brevo ha risposto HTTP {error.code}: {details}") from error
-            except URLError as error:
-                raise RuntimeError(f"Connessione all'API Brevo non riuscita: {error.reason}") from error
-
         try:
             recipients = []
             for lead in lead_list:
@@ -788,9 +762,28 @@ with tab_invio:
                     ).format(nome=first_name, mansione=val, giorno=giorno_label)
                     recipients.append((email, body_text))
 
-            for email, body_text in recipients:
-                send_one_email(email, body_text)
-                sent += 1
+            try:
+                server = smtplib.SMTP_SSL(
+                    "smtp.gmail.com",
+                    465,
+                    context=ssl.create_default_context(),
+                    timeout=30,
+                )
+            except (OSError, smtplib.SMTPException):
+                server = smtplib.SMTP("smtp.gmail.com", 587, timeout=30)
+                server.starttls(context=ssl.create_default_context())
+
+            try:
+                server.login(sender, password)
+                for email, body_text in recipients:
+                    msg = MIMEText(body_text)
+                    msg["Subject"] = f"Board Gatehouse - {giorno_label}"
+                    msg["From"] = sender
+                    msg["To"] = email
+                    server.sendmail(sender, email, msg.as_string())
+                    sent += 1
+            finally:
+                server.quit()
         except Exception as error:
             errors.append(str(error))
         
@@ -800,7 +793,7 @@ with tab_invio:
     with col_inv_a:
         if st.button("📧 Invia Turno A", type="primary", use_container_width=True):
             with st.spinner("Invio email Turno A..."):
-                n, errs = send_emails_brevo("A", TURNO_A, LEAD_AM_A, "Turno A")
+                n, errs = send_emails_smtp("A", TURNO_A, LEAD_AM_A, "Turno A")
             if errs:
                 st.error(f"Errore: {errs[0]}")
             else:
@@ -808,7 +801,7 @@ with tab_invio:
     with col_inv_b:
         if st.button("📧 Invia Turno B", type="primary", use_container_width=True):
             with st.spinner("Invio email Turno B..."):
-                n, errs = send_emails_brevo("B", TURNO_B, LEAD_AM_B, "Turno B")
+                n, errs = send_emails_smtp("B", TURNO_B, LEAD_AM_B, "Turno B")
             if errs:
                 st.error(f"Errore: {errs[0]}")
             else:
