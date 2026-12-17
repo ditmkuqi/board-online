@@ -11,6 +11,7 @@ import pandas as pd
 import json
 from datetime import date, timedelta
 import smtplib
+import ssl
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from pathlib import Path
@@ -734,9 +735,17 @@ with tab_invio:
         sent = 0
         errors = []
         
+        server = None
         try:
-            server = smtplib.SMTP("smtp.gmail.com", 587)
-            server.starttls()
+            try:
+                server = smtplib.SMTP_SSL(
+                    "smtp.gmail.com", 465,
+                    context=ssl.create_default_context(),
+                    timeout=30,
+                )
+            except Exception:
+                server = smtplib.SMTP("smtp.gmail.com", 587, timeout=30)
+                server.starttls(context=ssl.create_default_context())
             server.login(sender, password)
             
             # Lead
@@ -783,6 +792,11 @@ with tab_invio:
             server.quit()
         except Exception as e:
             errors.append(str(e))
+            if server is not None:
+                try:
+                    server.close()
+                except Exception:
+                    pass
         
         return sent, errors
     
