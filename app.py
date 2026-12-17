@@ -35,7 +35,8 @@ TURNO_A = [
     {"nome": "Cisse, Cheikh Niang", "ruolo": "AA"},
     {"nome": "Hounkpatin, Didier", "ruolo": "AA"},
     {"nome": "Bicoku, Bledi", "ruolo": "AA"},
-    {"nome": "Sorace, Emiliano", "ruolo": "AA"},
+    {"nome": "Toska, Kliton", "ruolo": "AA"},
+    {"nome": "Gallano, Daniele", "ruolo": "AA"},
     {"nome": "Nemli, Youssef", "ruolo": "AA"},
     {"nome": "Ferrari, Maria", "ruolo": "AA"},
     {"nome": "Diatta, Eduard", "ruolo": "AA"},
@@ -73,7 +74,6 @@ EMAIL_MAPPING = {
     "Hounkpatin, Didier": "hounkpatindidier94@gmail.com",
     "Zambianchi, Nicolo": "zambianchi.nicolo2@gmail.com",
     "Bicoku, Bledi": "bicokubledi@yahoo.com",
-    "Sorace, Emiliano": "emilianosorace76@gmail.com",
     "Nemli, Youssef": "you_ho@hotmail.it",
     "Ferrari, Maria": "mariaclaudio72@gmail.com",
     "Diatta, Eduard": "assaled@yahoo.fr",
@@ -106,7 +106,6 @@ ITAR_MAPPING = {
     "Cisse, Cheikh Niang": "ITAR02",
     "Hounkpatin, Didier": "ITAR03",
     "Bicoku, Bledi": "ITAT11",
-    "Sorace, Emiliano": "ITAT12",
     "Nemli, Youssef": "ITAT12",
     "Ferrari, Maria": "ITAT13",
     "Diatta, Eduard": "ITAT13",
@@ -377,7 +376,6 @@ def auto_assign_shift(board_key_prefix, wk, turno_list, staffing, rules=None):
 # Regole specifiche
 RULES_A = {
     "Fiorentini": {"type": "alternate", "roles": ["YARD IB", "YARD OB"]},
-    "Sorace": {"type": "alternate", "roles": ["YARD OB", "YARD IB"]},
     "Ferrari": {"type": "rotation", "min_yard": 0, "yard_roles": [], "other_roles": ["GH IB", "GH OB"], "max_days": 2},
 }
 
@@ -614,9 +612,8 @@ with tab_auto:
     
     **SHIFT A** (Staffing: 1 GH IB, 1 GH OB, 1 YARD IB, 1 YARD OB)
     - **Fiorentini**: alternata YARD IB e YARD OB
-    - **Sorace**: alternata YARD OB e YARD IB (opposto a Fiorentini)
     - **Ferrari**: solo GH (IB o OB), max 2 giorni/settimana
-    - Restanti: rotazione su GH IB, GH OB, SUPPORTO o YARD (in assenza di Fiorentini/Sorace)
+    - Altri AA: rotazione su GH IB, GH OB, SUPPORTO o YARD per completare lo staffing
     
     **SHIFT B** (Staffing: 1 GH IB, 1 GH OB, 2 YARD IB, 1 YARD OB)
     - **Gerli**: SOLO YARD IB
