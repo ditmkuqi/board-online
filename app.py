@@ -74,6 +74,7 @@ EMAIL_MAPPING = {
     "Zambianchi, Nicolo": "zambianchi.nicolo2@gmail.com",
     "Bicoku, Bledi": "bicokubledi@yahoo.com",
     "Toska, Kliton": "kliton2009@live.it",
+    "Gallano, Daniele": "galano.daniele1989@libero.it",
     "Nemli, Youssef": "you_ho@hotmail.it",
     "Ferrari, Maria": "mariaclaudio72@gmail.com",
     "Diatta, Eduard": "assaled@yahoo.fr",
