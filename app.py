@@ -10,10 +10,8 @@ import streamlit as st
 import pandas as pd
 import json
 from datetime import date, timedelta
-import smtplib
-import ssl
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 from pathlib import Path
 import random
 
@@ -723,80 +721,77 @@ with tab_invio:
     
     st.divider()
     
-    def send_emails_smtp(turno_key, turno_list, lead_list, turno_label):
-        """Invia email individuali via SMTP Gmail."""
+    def send_emails_brevo(turno_key, turno_list, lead_list, turno_label):
+        """Invia email individuali tramite l'API HTTPS di Brevo."""
         try:
             sender = st.secrets["email"]["sender"]
-            password = st.secrets["email"]["password"]
-        except Exception:
-            return 0, ["Email non configurate: in Streamlit Cloud aggiungi i secret email.sender e email.password"]
+            api_key = st.secrets["brevo"]["api_key"]
+        except KeyError:
+            return 0, ["Email non configurate: aggiungi email.sender e brevo.api_key nei Secrets di Streamlit"]
         
         giorno_label = f"{GIORNI[giorno_sel]} {week_dates[giorno_sel].strftime('%d/%m/%Y')}"
         sent = 0
         errors = []
-        
-        server = None
-        try:
+
+        def send_one_email(recipient, body_text):
+            payload = {
+                "sender": {"name": "Board Gatehouse", "email": sender},
+                "to": [{"email": recipient}],
+                "subject": f"Board Gatehouse - {giorno_label}",
+                "textContent": body_text,
+            }
+            request = Request(
+                "https://api.brevo.com/v3/smtp/email",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "accept": "application/json",
+                    "api-key": api_key,
+                    "content-type": "application/json",
+                },
+                method="POST",
+            )
             try:
-                server = smtplib.SMTP_SSL(
-                    "smtp.gmail.com", 465,
-                    context=ssl.create_default_context(),
-                    timeout=30,
-                )
-            except Exception:
-                server = smtplib.SMTP("smtp.gmail.com", 587, timeout=30)
-                server.starttls(context=ssl.create_default_context())
-            server.login(sender, password)
-            
-            # Lead
-            if lead_list:
-                for lead in lead_list:
-                    nome = lead["nome"]
-                    key = f"lead_{turno_key}_{nome}_{giorno_sel}_{wk_num}"
-                    val = st.session_state.board.get(key, "")
-                    email = EMAIL_MAPPING.get(nome, "")
-                    if not email:
-                        continue
-                    if val in ("OFF", "RIPOSO"):
-                        continue
+                with urlopen(request, timeout=30) as response:
+                    response.read()
+            except HTTPError as error:
+                details = error.read().decode("utf-8", errors="replace")
+                raise RuntimeError(f"Brevo ha risposto HTTP {error.code}: {details}") from error
+            except URLError as error:
+                raise RuntimeError(f"Connessione all'API Brevo non riuscita: {error.reason}") from error
+
+        try:
+            recipients = []
+            for lead in lead_list:
+                nome = lead["nome"]
+                key = f"lead_{turno_key}_{nome}_{giorno_sel}_{wk_num}"
+                val = st.session_state.board.get(key, "")
+                email = EMAIL_MAPPING.get(nome, "")
+                if email and val not in ("OFF", "RIPOSO"):
                     mansione = val if val else "IN TURNO"
-                    body_text = st.session_state.get("email_template", "Ciao,\n\nMansione: {mansione}\n\nBuon turno!").format(
-                        nome=nome, mansione=mansione, giorno=giorno_label
-                    )
-                    msg = MIMEText(body_text)
-                    msg["Subject"] = f"Board Gatehouse - {giorno_label}"
-                    msg["From"] = sender
-                    msg["To"] = email
-                    server.sendmail(sender, email, msg.as_string())
-                    sent += 1
-            
-            # AAs
+                    body_text = st.session_state.get(
+                        "email_template",
+                        "Ciao,\n\nMansione: {mansione}\n\nBuon turno!",
+                    ).format(nome=nome, mansione=mansione, giorno=giorno_label)
+                    recipients.append((email, body_text))
+
             for persona in turno_list:
                 nome = persona["nome"]
                 key = f"aa_{turno_key}_{nome}_{giorno_sel}_{wk_num}"
                 val = st.session_state.board.get(key, "")
                 email = EMAIL_MAPPING.get(nome, "")
-                if not email or not val or val in ("OFF", "RIPOSO"):
-                    continue
-                first_name = nome.split(",")[1].strip() if "," in nome else nome
-                body_text = st.session_state.get("email_template", "Ciao {nome},\n\nMansione: {mansione}\n\nBuon turno!").format(
-                    nome=first_name, mansione=val, giorno=giorno_label
-                )
-                msg = MIMEText(body_text)
-                msg["Subject"] = f"Board Gatehouse - {giorno_label}"
-                msg["From"] = sender
-                msg["To"] = email
-                server.sendmail(sender, email, msg.as_string())
+                if email and val and val not in ("OFF", "RIPOSO"):
+                    first_name = nome.split(",")[1].strip() if "," in nome else nome
+                    body_text = st.session_state.get(
+                        "email_template",
+                        "Ciao {nome},\n\nMansione: {mansione}\n\nBuon turno!",
+                    ).format(nome=first_name, mansione=val, giorno=giorno_label)
+                    recipients.append((email, body_text))
+
+            for email, body_text in recipients:
+                send_one_email(email, body_text)
                 sent += 1
-            
-            server.quit()
-        except Exception as e:
-            errors.append(str(e))
-            if server is not None:
-                try:
-                    server.close()
-                except Exception:
-                    pass
+        except Exception as error:
+            errors.append(str(error))
         
         return sent, errors
     
@@ -804,7 +799,7 @@ with tab_invio:
     with col_inv_a:
         if st.button("📧 Invia Turno A", type="primary", use_container_width=True):
             with st.spinner("Invio email Turno A..."):
-                n, errs = send_emails_smtp("A", TURNO_A, LEAD_AM_A, "Turno A")
+                n, errs = send_emails_brevo("A", TURNO_A, LEAD_AM_A, "Turno A")
             if errs:
                 st.error(f"Errore: {errs[0]}")
             else:
@@ -812,7 +807,7 @@ with tab_invio:
     with col_inv_b:
         if st.button("📧 Invia Turno B", type="primary", use_container_width=True):
             with st.spinner("Invio email Turno B..."):
-                n, errs = send_emails_smtp("B", TURNO_B, LEAD_AM_B, "Turno B")
+                n, errs = send_emails_brevo("B", TURNO_B, LEAD_AM_B, "Turno B")
             if errs:
                 st.error(f"Errore: {errs[0]}")
             else:
